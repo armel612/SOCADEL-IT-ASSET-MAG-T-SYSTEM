@@ -1,0 +1,255 @@
+:root {
+  --ink: #17212b;
+  --muted: #56646f;
+  --ground: #eef1f4;
+  --surface: #fff;
+  --rule: #c9d1d8;
+  --action: #0b5c8c;
+  --signal: #f2b705; /* jaune des étiquettes d'équipement */
+  --danger: #a1241d;
+  --ok: #1b6b3e;
+  color-scheme: light;
+  font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  margin: 0 0 0.75rem;
+}
+h2 {
+  font-size: 1.25rem;
+  margin: 2.5rem 0 0.75rem;
+}
+a {
+  color: var(--action);
+}
+code {
+  font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ink);
+  color: #fff;
+  border-bottom: 4px solid var(--signal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1rem;
+  column-gap: 2rem;
+}
+header > span {
+  font-weight: 700;
+  padding: 0.75rem 0;
+}
+nav {
+  display: flex;
+  gap: 1.25rem;
+}
+nav a {
+  color: #fff;
+  text-decoration: none;
+  padding: 0.75rem 0;
+  border-bottom: 3px solid transparent;
+}
+nav a.active {
+  border-bottom-color: #fff;
+  font-weight: 700;
+}
+header :focus-visible {
+  outline-color: var(--signal);
+}
+
+main {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+.gate {
+  max-width: 24rem;
+  padding-top: 4rem;
+}
+.gate h1 {
+  border-top: 8px solid var(--signal);
+  padding-top: 1rem;
+}
+.gate form + button {
+  margin-top: 1rem;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.title h1 {
+  margin: 0;
+}
+
+.field {
+  display: block;
+  margin-bottom: 1rem;
+}
+.field > span,
+.field > label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+.field small {
+  display: block;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+input,
+select {
+  font: inherit;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #77848e;
+  border-radius: 4px;
+  background: var(--surface);
+  color: inherit;
+}
+input[type='file'] {
+  padding-top: 0.7rem;
+}
+
+button,
+.button {
+  font: inherit;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--action);
+  border-radius: 4px;
+  background: var(--action);
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+button.secondary,
+.button.secondary {
+  background: var(--surface);
+  color: var(--action);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+form > button {
+  width: 100%;
+}
+
+.message {
+  padding: 0.75rem 1rem;
+  border-left: 6px solid;
+  background: var(--surface);
+}
+.error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.success {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.muted {
+  color: var(--muted);
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border-block: 1px solid var(--rule);
+}
+.rows li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1rem;
+}
+.rows li + li {
+  border-top: 1px solid var(--rule);
+}
+.rows code {
+  font-size: 0.9rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.actions button {
+  font-size: 0.95rem;
+  min-height: 2.75rem;
+}
+
+/* Le mot de passe provisoire, présenté comme une étiquette à recopier. */
+.label {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-top: 12px solid var(--signal);
+  border-radius: 6px;
+  padding: 0.75rem 1rem 1rem;
+  margin-bottom: 1.5rem;
+}
+.label p {
+  margin: 0.25rem 0;
+}
+.label > code {
+  display: block;
+  font-size: 1.75rem;
+  margin: 0.5rem 0;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+.counts div {
+  display: flex;
+  flex-direction: column-reverse;
+  background: var(--surface);
+  padding: 0.75rem;
+}
+.counts dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+.problems {
+  color: var(--danger);
+  padding-left: 1.25rem;
+}

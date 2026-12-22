@@ -1,0 +1,26 @@
+{
+	# Un téléphone qui ouvre une adresse IP n'envoie pas de nom (SNI).
+	default_sni {$APP_HOST}
+}
+
+{$APP_HOST} {
+	# Certificat émis par l'autorité locale de Caddy, à installer sur les téléphones.
+	tls internal
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM:app:3000}
+	}
+
+	handle {
+		header {
+			Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+			Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		}
+		root * {$WEB_ROOT:/srv}
+		try_files {path} /index.html
+		file_server
+	}
+}

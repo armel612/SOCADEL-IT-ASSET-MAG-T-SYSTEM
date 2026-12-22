@@ -1,0 +1,49 @@
+name: parc
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: parc
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Definissez DB_PASSWORD dans le fichier .env}
+      POSTGRES_DB: parc
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U parc -d parc']
+      interval: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://parc:${DB_PASSWORD}@db:5432/parc
+      SESSION_SECRET: ${SESSION_SECRET:?Definissez SESSION_SECRET dans le fichier .env}
+      TRUST_PROXY: 'true'
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      APP_HOST: ${APP_HOST:?Definissez APP_HOST dans le fichier .env}
+    ports:
+      - '${HTTPS_PORT:-443}:443'
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

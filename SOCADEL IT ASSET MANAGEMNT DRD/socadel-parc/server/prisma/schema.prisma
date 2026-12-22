@@ -1,0 +1,194 @@
+// Modèle de données du parc informatique (cahier des charges technique).
+// Les règles que Prisma ne sait pas exprimer (index partiel, contraintes CHECK,
+// historique en ajout seul) sont à la fin de la migration SQL.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  TECHNICIAN
+}
+
+enum AssetStatus {
+  IN_STOCK
+  ASSIGNED
+  PENDING_DECOMMISSION
+  DECOMMISSIONED
+}
+
+enum AssignmentMode {
+  INDIVIDUAL
+  UNIT
+  PROJECT
+}
+
+enum MovementType {
+  ENTRY
+  ASSIGNMENT
+  RETURN
+  DECOMMISSION_OPENED
+  DECOMMISSIONED
+}
+
+enum DocumentType {
+  ASSIGNMENT
+  DECOMMISSION
+}
+
+model Account {
+  id                 Int        @id @default(autoincrement())
+  username           String     @unique
+  passwordHash       String     @map("password_hash")
+  role               Role
+  active             Boolean    @default(true)
+  mustChangePassword Boolean    @default(true) @map("must_change_password")
+  // Augmente à chaque changement de mot de passe : les anciennes sessions tombent.
+  credentialsVersion Int        @default(1) @map("credentials_version")
+  createdAt          DateTime   @default(now()) @map("created_at")
+  movements          Movement[]
+
+  @@map("account")
+}
+
+model Person {
+  id          Int          @id @default(autoincrement())
+  domainName  String       @unique @map("domain_name")
+  fullName    String       @map("full_name")
+  jobTitle    String       @default("") @map("job_title")
+  department  String       @default("")
+  location    String       @default("")
+  // Nom et identifiant sans accents, en minuscules, pour la recherche.
+  searchText  String       @map("search_text")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  assignments Assignment[]
+  movements   Movement[]
+
+  @@map("person")
+}
+
+model ProductModel {
+  id         Int     @id @default(autoincrement())
+  brand      String
+  reference  String
+  type       String
+  deviceName String  @default("") @map("device_name")
+  assets     Asset[]
+
+  @@unique([brand, reference])
+  @@map("product_model")
+}
+
+model Asset {
+  id             Int            @id @default(autoincrement())
+  productModelId Int            @map("product_model_id")
+  serialNumber   String         @unique @map("serial_number")
+  machineName    String         @default("") @map("machine_name")
+  status         AssetStatus    @default(IN_STOCK)
+  enteredAt      DateTime       @default(now()) @map("entered_at")
+  photoPath      String?        @map("photo_path")
+  productModel   ProductModel   @relation(fields: [productModelId], references: [id])
+  assignments    Assignment[]   @relation("assigned")
+  replacedIn     Assignment[]   @relation("replaced")
+  decommissions  Decommission[]
+  movements      Movement[]
+
+  @@map("asset")
+}
+
+// Articles sans numéro de série (souris, claviers), suivis par quantité.
+model StockItem {
+  id                     Int          @id @default(autoincrement())
+  designation            String       @unique
+  quantityReceived       Int          @default(0) @map("quantity_received")
+  quantityAvailable      Int          @default(0) @map("quantity_available")
+  quantityDecommissioned Int          @default(0) @map("quantity_decommissioned")
+  assignments            Assignment[]
+  movements              Movement[]
+
+  @@map("stock_item")
+}
+
+model Assignment {
+  id              Int            @id @default(autoincrement())
+  assetId         Int?           @map("asset_id")
+  stockItemId     Int?           @map("stock_item_id")
+  quantity        Int            @default(1)
+  personId        Int            @map("person_id")
+  mode            AssignmentMode
+  startedAt       DateTime       @default(now()) @map("started_at")
+  endedAt         DateTime?      @map("ended_at")
+  replacedAssetId Int?           @map("replaced_asset_id")
+  asset           Asset?         @relation("assigned", fields: [assetId], references: [id], onDelete: Restrict)
+  stockItem       StockItem?     @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
+  person          Person         @relation(fields: [personId], references: [id])
+  replacedAsset   Asset?         @relation("replaced", fields: [replacedAssetId], references: [id], onDelete: Restrict)
+  documents       Document[]
+
+  @@map("assignment")
+}
+
+model Decommission {
+  id        Int         @id @default(autoincrement())
+  assetId   Int         @map("asset_id")
+  // Champs de la fiche papier ; précisés au lot 4.
+  fields    Json        @default("{}")
+  createdAt DateTime    @default(now()) @map("created_at")
+  signedAt  DateTime?   @map("signed_at")
+  asset     Asset       @relation(fields: [assetId], references: [id])
+  documents Document[]
+
+  @@map("decommission")
+}
+
+model Document {
+  id             Int           @id @default(autoincrement())
+  type           DocumentType
+  reference      String        @unique
+  pdfPath        String        @map("pdf_path")
+  signedScanPath String?       @map("signed_scan_path")
+  assignmentId   Int?          @map("assignment_id")
+  decommissionId Int?          @map("decommission_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  assignment     Assignment?   @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  decommission   Decommission? @relation(fields: [decommissionId], references: [id], onDelete: Restrict)
+
+  @@map("document")
+}
+
+// Historique : la base refuse toute modification ou suppression.
+model Movement {
+  id          Int          @id @default(autoincrement())
+  type        MovementType
+  assetId     Int?         @map("asset_id")
+  stockItemId Int?         @map("stock_item_id")
+  quantity    Int          @default(1)
+  personId    Int?         @map("person_id")
+  accountId   Int          @map("account_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  asset       Asset?       @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  stockItem   StockItem?   @relation(fields: [stockItemId], references: [id], onDelete: Restrict)
+  person      Person?      @relation(fields: [personId], references: [id], onDelete: Restrict)
+  account     Account      @relation(fields: [accountId], references: [id])
+
+  @@map("movement")
+}
+
+// Sessions de connexion (format attendu par connect-pg-simple).
+model Session {
+  sid    String   @id @db.VarChar
+  sess   Json     @db.Json
+  expire DateTime @db.Timestamp(6)
+
+  @@index([expire], map: "IDX_session_expire")
+  @@map("session")
+}
